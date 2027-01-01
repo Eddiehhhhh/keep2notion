@@ -1,5 +1,5 @@
 """Safe manual entrypoint, requires private fixed target configuration.
-Not deployed. Never reads .env or imports upstream modules.
+Never reads .env or imports upstream modules.
 """
 import json
 import os
@@ -15,9 +15,39 @@ def run():
     parent = config['NOTION_PAGE']
     normalized_id(target)
     normalized_id(parent)
-    api = ReadOnlyAPI(TLSJSONTransport(target), target, parent)
-    return diagnose(api, config['KEEP_MOBILE'], config['KEEP_PASSWORD'], config['NOTION_TOKEN'],
+    transport = TLSJSONTransport(target)
+    stage = 'initial'
+    def observed(method, url, payload, headers):
+        nonlocal stage
+        notion = url.startswith('https://api.notion.com/')
+        if notion:
+            stage = 'metadata' if method == 'GET' else 'target_list'
+        else:
+            stage = 'source_login' if method == 'POST' else 'source_list'
+        try:
+            data = transport(method, url, payload, headers)
+        except Exception as exc:
+            import urllib.error
+            cause = exc.__context__
+            if isinstance(cause, urllib.error.HTTPError):
+                stage += '_http_' + str(int(cause.code))
+            else:
+                stage += '_transport'
+            raise
+        stage += '_validation'
+        if stage == 'metadata_validation':
+            owner = data.get('parent', {})
+            if owner.get('type') == 'block_id':
+                stage = 'nested_block'
+            elif owner.get('type') == 'page_id' and normalized_id(owner['page_id']) != normalized_id(parent):
+                stage = 'parent_mismatch'
+        return data
+    api = ReadOnlyAPI(observed, target, parent)
+    result = diagnose(api, config['KEEP_MOBILE'], config['KEEP_PASSWORD'], config['NOTION_TOKEN'],
                     os.environ.get('COUNTRY_CODE') or '86')
+    if result['status'] != 'complete':
+        result['stage'] = stage
+    return result
 
 if __name__ == '__main__':
     try:
