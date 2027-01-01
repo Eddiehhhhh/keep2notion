@@ -23,6 +23,7 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_PAGE: ${{ secrets.NOTION_PAGE }}
           NOTION_WORKOUT_DATABASE_ID: ${{ secrets.NOTION_WORKOUT_DATABASE_ID }}
+          NOTION_WORKOUT_PARENT_BLOCK_ID: ${{ secrets.NOTION_WORKOUT_PARENT_BLOCK_ID }}
           KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
           KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
           COUNTRY_CODE: ${{ secrets.COUNTRY_CODE }}
