@@ -1,8 +1,15 @@
 """Safe manual entrypoint, requires private fixed target configuration.
 Never reads .env or imports upstream modules.
 """
-import json
 import os
+
+if __name__ == '__main__':
+    # This process handles private responses. Expose only the exit status,
+    # including on warnings, unhandled exceptions and interpreter shutdown.
+    with open(os.devnull, 'wb') as sink:
+        os.dup2(sink.fileno(), 1)
+        os.dup2(sink.fileno(), 2)
+
 
 def run():
     # No network until ALL required values and private target identifiers validate.
@@ -51,9 +58,4 @@ def run():
     return result
 
 if __name__ == '__main__':
-    try:
-        result = run()
-    except BaseException:
-        result = {'status': 'incomplete'}
-    print(json.dumps(result, separators=(',', ':')))
-    raise SystemExit(0 if result.get('status') == 'complete' else 1)
+    raise SystemExit(0 if run().get('status') == 'complete' else 1)

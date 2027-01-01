@@ -1,8 +1,16 @@
 """Append missing Keep workouts to one pinned database. No public artifacts."""
+import os
+
+if __name__ == '__main__':
+    # This process handles private responses. Expose only the exit status,
+    # including on warnings, unhandled exceptions and interpreter shutdown.
+    with open(os.devnull, 'wb') as sink:
+        os.dup2(sink.fileno(), 1)
+        os.dup2(sink.fileno(), 2)
+
 import calendar
 from datetime import datetime, timedelta, timezone
 import json
-import os
 import re
 import time
 import urllib.error
@@ -175,11 +183,4 @@ class Sync:
 
 
 if __name__ == '__main__':
-    sync = None
-    try:
-        sync = Sync()
-        count = sync.run(os.environ.get('APPLY') == 'true')
-        print('sync_result complete candidates=%d verified=%d' % (count, sync.written))
-    except Exception:
-        print('sync_result stopped stage=' + (sync.stage if sync else 'configuration'))
-        raise SystemExit(1) from None
+    Sync().run(os.environ.get('APPLY') == 'true')
