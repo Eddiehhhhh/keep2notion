@@ -39,6 +39,11 @@ def run():
             owner = data.get('parent', {})
             if owner.get('type') == 'block_id':
                 stage = 'nested_block'
+                # A column is the immediate parent. Require its own independent
+                # private pin before adapting to the page-only validator.
+                block = os.environ.get('NOTION_WORKOUT_PARENT_BLOCK_ID')
+                if block and normalized_id(owner['block_id']) == normalized_id(block):
+                    data = dict(data, parent={'type':'page_id','page_id':parent})
             elif owner.get('type') == 'page_id' and normalized_id(owner['page_id']) != normalized_id(parent):
                 stage = 'parent_mismatch'
         return data
