@@ -43,6 +43,13 @@ class ReadOnlyAPI:
             raise DiagnosticError('request_failed') from None
 
 
+def matches_parent(api, parent):
+    if parent.get('type') == 'block_id':
+        block = getattr(api, 'expected_block_id', None)
+        return bool(block) and normalized_id(parent['block_id']) == normalized_id(block)
+    return parent.get('type') == 'page_id' and normalized_id(parent['page_id']) == normalized_id(api.expected_parent_id)
+
+
 def diagnose(api, mobile, password, notion_token, country_code='86', page_limit=100):
     try:
         if type(page_limit) is not int or not 1 <= page_limit <= 100:
@@ -51,8 +58,7 @@ def diagnose(api, mobile, password, notion_token, country_code='86', page_limit=
             headers={'Authorization': 'Bearer ' + notion_token, 'Notion-Version': '2022-06-28'})
         if (metadata['object'] != 'database' or normalized_id(metadata['id']) != normalized_id(api.database_id)
             or metadata.get('archived') is not False or metadata.get('in_trash', False)
-            or metadata['parent'].get('type') != 'page_id'
-            or normalized_id(metadata['parent']['page_id']) != normalized_id(api.expected_parent_id)
+            or not matches_parent(api, metadata['parent'])
             or metadata['properties']['Id']['type'] != 'rich_text'):
             raise DiagnosticError('target_preflight_failed')
         existing, cursor, seen = set(), None, set()
